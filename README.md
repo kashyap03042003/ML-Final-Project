@@ -28,6 +28,8 @@ We also test whether retraining with a small number of newer labeled samples hel
 - **Retraining with a few newer labels helps only a little.** We added up to 147 labeled samples from batch 8:
   - Random Forest gained at most +2.2 macro F1 points and the SVM +1.4.
   - The DNN showed no consistent gain.
+- **The SVM–DNN gap is not statistically significant.** The paired bootstrap 95% interval for their macro F1 difference is −0.37 to +1.89 points. Both beat Random Forest by more than 10 points.
+- **A simple fix didn't work.** Per-batch normalization, an unsupervised drift correction, lowered macro F1 for every model. The SVM fell from 72.95% to 58.62%.
 
 ---
 
@@ -87,6 +89,17 @@ The script does the following:
 The full run takes a few minutes on a modern laptop CPU.
 
 > **Note:** the results used in our report are already in `outputs/`. Use a new folder name, such as `outputs_rerun`, so they aren't overwritten.
+
+### 4. Run the follow-up analyses (about 2 minutes)
+
+```bash
+.venv/bin/python extra_experiments.py --output outputs_rerun
+```
+
+This script reads the results of step 3 from the given folder. It writes the following to `outputs_rerun/extra/`:
+- bootstrap confidence intervals;
+- training-seed variability for Random Forest and the DNN;
+- the per-batch normalization experiment.
 
 ---
 
@@ -154,6 +167,9 @@ You can also extract `batch1.dat` to `batch10.dat` into `data/` yourself.
   - All versions are tested on the same untouched batches 9–10.
 - **Metrics**
   - Accuracy, macro F1, balanced accuracy, per-class recall and confusion matrices.
+- **Uncertainty and drift correction**
+  - Bootstrap 95% confidence intervals (2,000 resamples) and five training seeds.
+  - Per-batch normalization, re-tuned on the same chronological folds.
 - **Drift analysis**
   - PCA projection, and the shift of each gas's mean feature vector relative to batch 1.
 
@@ -180,6 +196,7 @@ Every run writes these files to the output folder:
 | `run_metadata.json` | Seed, sample counts and library versions |
 | `models/` | Saved final chronological models |
 | `figures/` | All plots used in the report (PNG) |
+| `extra/` | Follow-up analyses from `extra_experiments.py`: `bootstrap_ci.csv`, `seed_variability.csv`, `batchnorm_results.csv`, `batchnorm_cv.csv`, `summary_extra.txt` |
 
 ---
 
@@ -191,6 +208,7 @@ ML-Final-Project/
 ├── data.py              # dataset download, extraction and validation
 ├── models.py            # SVM, Random Forest and PyTorch DNN; hyperparameter grids
 ├── plots.py             # generates all figures
+├── extra_experiments.py # bootstrap CIs, seed variability, per-batch normalization
 ├── tests/
 │   └── test_pipeline.py # unit tests (archive handling, metrics, splits, scaling)
 ├── outputs/             # results and figures from our full run
