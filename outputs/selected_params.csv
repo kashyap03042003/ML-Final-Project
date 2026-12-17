@@ -1,0 +1,7 @@
+model,protocol,params,cv_macro_f1
+SVM,chronological,"{""C"": 10, ""gamma"": 0.01}",0.7567269740607581
+SVM,random,"{""C"": 100, ""gamma"": ""scale""}",0.9928501926979472
+Random Forest,chronological,"{""max_depth"": null, ""min_samples_leaf"": 1, ""n_estimators"": 250}",0.6700008796183505
+Random Forest,random,"{""max_depth"": null, ""min_samples_leaf"": 1, ""n_estimators"": 250}",0.9920973737126015
+DNN,chronological,"{""dropout"": 0.2, ""epochs"": 40, ""lr"": 0.001, ""weight_decay"": 0.0001, ""width"": 256}",0.7848778234667181
+DNN,random,"{""dropout"": 0.2, ""epochs"": 50, ""lr"": 0.001, ""weight_decay"": 0.0001, ""width"": 128}",0.9908594966756481

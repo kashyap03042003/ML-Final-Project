@@ -1,0 +1,23 @@
+UCI 224
+Quick run: False
+
+Overall metrics
+        model      protocol    n  accuracy  macro_f1  balanced_accuracy
+          SVM chronological 4364  0.721815  0.729496           0.726689
+          SVM        random 4173  0.993769  0.993785           0.993047
+Random Forest chronological 4364  0.620073  0.613457           0.614358
+Random Forest        random 4173  0.995447  0.995362           0.995097
+          DNN chronological 4364  0.719523  0.721775           0.717783
+          DNN        random 4173  0.993769  0.993319           0.992978
+
+Recalibration (paired against unchanged baseline on batches 9–10)
+        model  fraction  mean_delta_f1  sd_delta_f1  added_n
+          DNN      0.10      -0.001592     0.008009       29
+          DNN      0.25       0.011520     0.007419       74
+          DNN      0.50       0.000408     0.023161      147
+Random Forest      0.10       0.008722     0.006595       29
+Random Forest      0.25       0.017860     0.009536       74
+Random Forest      0.50       0.021949     0.009001      147
+          SVM      0.10       0.007858     0.005123       29
+          SVM      0.25       0.012945     0.002244       74
+          SVM      0.50       0.013548     0.002436      147

@@ -94,4 +94,4 @@ Start the report with the class distribution figure, then the overall performanc
 
 ## Verification status
 
-Unit tests and a complete quick-mode synthetic smoke test passed in a CPU environment. The real UCI archive could not be downloaded in that environment due to network restrictions; actual-data training and performance have not been verified. No synthetic results are shipped as research output.
+All five unit tests pass. The full-mode experiment (seed 42, three recalibration repeats) was run on CPU on the real UCI dataset (ID 224); its results are in `outputs/` and are written up in `REPORT.md`. No synthetic results are shipped as research output.

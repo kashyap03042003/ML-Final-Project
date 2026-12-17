@@ -1,0 +1,23 @@
+{
+  "dataset": "UCI 224",
+  "quick": false,
+  "seed": 42,
+  "repeats": 3,
+  "device": "cpu",
+  "n": 13910,
+  "features": 128,
+  "n_temporal_train": 9546,
+  "n_temporal_test": 4364,
+  "n_random_train": 9737,
+  "n_random_test": 4173,
+  "pca_explained_variance": [
+    0.4771658516622519,
+    0.19923378270361874
+  ],
+  "python": "3.12.13 (main, Mar  3 2026, 12:39:30) [Clang 21.0.0 (clang-2100.0.123.102)]",
+  "platform": "macOS-27.0.1-arm64-arm-64bit",
+  "sklearn": "1.10.0",
+  "torch": "2.15.0",
+  "numpy": "2.5.5",
+  "pandas": "2.3.3"
+}
