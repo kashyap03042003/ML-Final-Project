@@ -1,97 +1,224 @@
 # Evaluating Machine Learning Robustness to Gas Sensor Drift
 
-CS 6140 Machine Learning course project. This repository implements the experiments in the proposal, not a claim of new state-of-the-art results.
+**CS 6140 Machine Learning — Final Project, Fall 2026**
+Prathmesh Bhosale and Krishna Kashyap Pasumarthi
 
-## 1. Setup (Windows PowerShell)
+Chemical gas sensors drift over time. A classifier trained on early readings can fail on later ones. This project measures how badly that happens. We compare three classifiers (RBF SVM, Random Forest and a PyTorch neural network) on the [UCI Gas Sensor Array Drift dataset](https://archive.ics.uci.edu/dataset/224/gas+sensor+array+drift+dataset).
 
-Extract the ZIP, open its `sensor-drift` folder in VS Code, and open a terminal there. Python 3.10–3.12 is recommended.
+We evaluate them in two ways:
+- **Random split:** mixes all time periods in training and testing.
+- **Chronological split:** trains on batches 1–7 and tests on the later batches 8–10.
+
+We also test whether retraining with a small number of newer labeled samples helps.
+
+📄 **Full report:** [CS6140_Sensor_Drift_Final_Report.pdf](CS6140_Sensor_Drift_Final_Report.pdf)
+
+---
+
+## Key results
+
+| Model | Random split accuracy | Chronological accuracy (batches 8–10) | Chronological macro F1 |
+|---|---|---|---|
+| SVM (RBF) | 99.38% | **72.18%** | **72.95%** |
+| Random Forest | 99.54% | 62.01% | 61.35% |
+| DNN (MLP) | 99.38% | 71.95% | 72.18% |
+
+- **Random splits overstate real-world performance.** All models reach about 99% on a random split but lose 27–38 points on future batches.
+- **The ranking changes under drift.** Random Forest is best on the random split but worst on future data. The SVM and DNN are comparably robust.
+- **Retraining with a few newer labels helps only a little.** We added up to 147 labeled samples from batch 8:
+  - Random Forest gained at most +2.2 macro F1 points and the SVM +1.4.
+  - The DNN showed no consistent gain.
+
+---
+
+## Quick start
+
+### Requirements
+
+- Python 3.10–3.12. We used 3.12.
+- About 1 GB of disk space for dependencies.
+- No GPU needed. Everything runs on CPU.
+
+### 1. Clone and set up
+
+**macOS / Linux**
+
+```bash
+git clone https://github.com/kashyap03042003/ML-Final-Project.git
+cd ML-Final-Project
+python3 -m venv .venv
+.venv/bin/python -m pip install --upgrade pip
+.venv/bin/python -m pip install -r requirements.txt
+```
+
+**Windows (PowerShell)**
 
 ```powershell
+git clone https://github.com/kashyap03042003/ML-Final-Project.git
+cd ML-Final-Project
 py -3 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install --upgrade pip
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-Using the virtual environment's Python directly avoids PowerShell activation-policy issues. On macOS/Linux, replace `py -3` with `python3` and `.\.venv\Scripts\python.exe` with `.venv/bin/python`.
+> The commands call the virtual environment's Python directly, so you don't need to activate it. This also avoids PowerShell execution-policy errors.
 
-## 2. Run
+### 2. Run the tests (optional, a few seconds)
 
-Full experiment (recommended for final report):
-
-```powershell
-.\.venv\Scripts\python.exe run_experiments.py --output outputs
+```bash
+.venv/bin/python -m unittest discover -s tests -v
 ```
 
-The program downloads the original UCI dataset (ID 224), extracts ten batch files into `data/`, validates their sizes and labels, and runs the complete pipeline. It uses CPU by default if CUDA is unavailable. Use `--device cpu` to force CPU, or `--jobs 4` to set CPU parallelism.
+### 3. Run the experiments
 
-If download fails, get the ZIP from https://archive.ics.uci.edu/dataset/224/gas+sensor+array+drift+dataset (Download button), then run:
-
-```powershell
-.\.venv\Scripts\python.exe run_experiments.py --archive "C:\Users\YOUR_NAME\Downloads\gas+sensor+array+drift+dataset.zip" --output outputs
+```bash
+.venv/bin/python run_experiments.py --output outputs_rerun
 ```
 
-Alternatively, extract `batch1.dat` through `batch10.dat` into `data/`. Do not use UCI dataset ID 270, which has a different label format.
+On Windows, replace `.venv/bin/python` with `.\.venv\Scripts\python.exe`.
 
-For a fast initial real-data run with smaller candidate grids and fewer DNN epochs:
+The script does the following:
+1. Downloads the dataset from UCI and extracts the ten batch files into `data/`.
+2. Checks every batch's sample count and labels.
+3. Tunes and trains all three models under both protocols.
+4. Runs the retraining experiment.
+5. Writes all results and figures to the output folder.
 
-```powershell
-.\.venv\Scripts\python.exe run_experiments.py --quick --repeats 1 --output outputs_quick
+The full run takes a few minutes on a modern laptop CPU.
+
+> **Note:** the results used in our report are already in `outputs/`. Use a new folder name, such as `outputs_rerun`, so they aren't overwritten.
+
+---
+
+## Command-line options
+
+| Option | Default | Description |
+|---|---|---|
+| `--output DIR` | `outputs` | Folder for results and figures |
+| `--data-dir DIR` | `data` | Folder for the dataset files |
+| `--archive PATH` | — | Use a ZIP you downloaded yourself instead of downloading |
+| `--seed N` | `42` | Random seed for splits and training |
+| `--repeats N` | `3` | Number of sampling repeats in the retraining experiment |
+| `--jobs N` | `4` | CPU threads (Random Forest and PyTorch) |
+| `--device` | `auto` | `auto`, `cpu` or `cuda` |
+| `--quick` | off | Smaller hyperparameter search and fewer DNN epochs, for a fast check |
+| `--synthetic` | off | Use generated test data instead of the real dataset. For testing the code only. |
+
+Examples:
+
+```bash
+# Fast preliminary run (reduced search, results are not comparable to the full run)
+.venv/bin/python run_experiments.py --quick --repeats 1 --output outputs_quick
+
+# Check the code end-to-end without downloading anything
+.venv/bin/python run_experiments.py --synthetic --quick --repeats 1 --output outputs_smoke
 ```
 
-Quick-mode results are real if UCI data is used, but must be identified as reduced-search preliminary results. Full mode uses six candidates per model, two chronological validation folds, three random validation folds, and three recalibration repeats. It may be computationally expensive; use quick mode if necessary, and do not misstate its scope. Always use a new output directory for different runs. To test the pipeline without real data:
+---
 
-```powershell
-.\.venv\Scripts\python.exe -m unittest discover -s tests -v
-.\.venv\Scripts\python.exe run_experiments.py --synthetic --quick --repeats 1 --output outputs_smoke
+## Troubleshooting
+
+**The automatic download fails.** Download the ZIP manually from the [UCI dataset page](https://archive.ics.uci.edu/dataset/224/gas+sensor+array+drift+dataset) using the **Download** button. Then point the script to it:
+
+```bash
+.venv/bin/python run_experiments.py --archive ~/Downloads/gas+sensor+array+drift+dataset.zip --output outputs_rerun
 ```
 
-Synthetic output is for software testing only, not report results.
+You can also extract `batch1.dat` to `batch10.dat` into `data/` yourself.
 
-## 3. Experimental protocol
+**Wrong dataset.** Use UCI dataset **224**. Dataset 270 (the "Gas Sensor Array Drift Dataset at Different Concentrations") stores labels in a different format, so the loader rejects it.
 
-- Data: 13,910 measurements, 128 numerical features, 16 chemical sensors, six gas labels, ten batches. Labels are mapped from 1–6 to 0–5 in the UCI order (ethanol, ethylene, ammonia, acetaldehyde, acetone, toluene). Batch ID is metadata, never a model input.
-- Chronological CV: train 1–5 / validate 6; train 1–6 / validate 7. Select by equally weighted mean validation macro F1. Refit on batches 1–7 (9,546 observations). Evaluate once on batches 8–10 (4,364 observations), also separately on each batch.
-- Random comparison: independently select hyperparameters on three stratified CV folds inside a 70/30 stratified split. Random evaluation mixes the same time periods across training and testing; it is a conventional comparator, not a deployment simulation. The two protocols have similar but not identical training sample sizes and differently composed test populations, so their score difference is not a pure causal estimate of drift.
-- Models: RBF SVM, random forest, two-hidden-layer PyTorch MLP with ReLU/dropout, AdamW, and multiclass cross-entropy. The SVM and DNN use train-only standardization. RF uses raw numerical features because tree split decisions do not require scaling. No test-set tuning, no target leakage, no PCA in model training.
-- Limited recalibration: retain the chronological model's selected hyperparameters and retrain each model from scratch with batches 1–7 plus a randomly selected 10%, 25%, or 50% of batch 8, stratified by available class (at least one example per present class, so realized counts may differ slightly from target). Three sampling seeds by default; subsets are nested within each repeat, shared across models. Training seed fixed to isolate sample selection variability. Evaluate all updated models and the original baseline on exactly the same untouched batches 9–10. No test-driven budget selection. This is supervised retraining, not sensor hardware recalibration or DNN fine-tuning.
-- Accuracy, macro F1 and balanced accuracy; per-class recall and confusion matrices. Macro metrics average only classes with true support in each evaluated subset. Missing class recall is NaN. Thus batch-level macro metrics can involve different class sets; consult class distribution. Pooled future test is sample-weighted, dominated by large batch 10. The reported recalibration SD measures sampling variability, not independent test-set uncertainty.
-- Drift analysis: train-only standardization and two-dimensional PCA for visualization; class-conditional RMS shift of feature means relative to batch 1. This measures observed feature-distribution shift, not a causal estimate of physical sensor aging (concentration distributions can also differ). Batch order is not equal time spacing; month 36 corresponds to batch 10.
+**CUDA errors.** Add `--device cpu`. The project doesn't need a GPU.
 
-## 4. Results and report
+---
 
-The `outputs/` folder includes:
+## Experimental design
 
-| File | Purpose |
-| --- | --- |
-| `summary.txt` | Overall test results and recalibration changes |
-| `metrics.csv` | Overall, per-batch and recalibration test scores |
-| `cv_results.csv` | Every hyperparameter candidate and validation fold |
-| `selected_params.csv` | Best candidate per model/protocol |
-| `adaptation.csv` | Paired recalibration results by budget and repeat |
-| `predictions.csv` | Sample-level predictions, with protocol and scope |
-| `class_distribution.csv` | Actual gas counts by batch |
-| `splits.csv` | Reproducible train/test membership |
-| `training_history.csv` | DNN final training losses |
-| `feature_drift.csv`, `pca.csv` | Descriptive distribution shift |
-| `run_metadata.json` | Seeds, modes, versions and sample counts |
-| `models/` | Final chronological models and DNN scaler/weights |
-| `figures/` | PNG plots for the report |
+- **Data**
+  - 13,910 samples with 128 features each (16 sensors × 8 features).
+  - 6 gases: ethanol, ethylene, ammonia, acetaldehyde, acetone and toluene.
+  - 10 batches recorded over 36 months.
+  - The batch number is used only to split the data, never as a model input.
+- **Chronological protocol**
+  - Hyperparameters are chosen on two time-ordered folds: train on 1–5 and validate on 6; train on 1–6 and validate on 7.
+  - The final model is retrained on batches 1–7 (9,546 samples) and tested once on batches 8–10 (4,364 samples).
+- **Random protocol**
+  - A stratified 70/30 split, with hyperparameters chosen by 3-fold cross-validation on the training part.
+- **Models**
+  - RBF SVM and a two-hidden-layer MLP (ReLU, dropout, AdamW, cross-entropy). Both use standardization fitted on training data only.
+  - Random Forest on raw features.
+  - Each model has 6 hyperparameter candidates per protocol.
+- **Retraining experiment**
+  - Each model keeps its chronologically selected settings.
+  - It is retrained on batches 1–7 plus 10%, 25% or 50% of batch 8 (29, 74 or 147 samples), repeated with 3 random samples.
+  - All versions are tested on the same untouched batches 9–10.
+- **Metrics**
+  - Accuracy, macro F1, balanced accuracy, per-class recall and confusion matrices.
+- **Drift analysis**
+  - PCA projection, and the shift of each gas's mean feature vector relative to batch 1.
 
-Start the report with the class distribution figure, then the overall performance table, temporal macro F1 curve, recalibration curve, and selected confusion matrices. Use the hyperparameter CV figure to discuss model sensitivity. Explain the actual results, including negative recalibration outcomes if any. Never invent metrics or conclude that the most complex classifier must win.
+No test data is used for tuning or model selection.
 
-## 5. Source structure
+---
 
-- `data.py`: download, extraction, label mapping, validation.
-- `models.py`: model definitions, candidate grids, PyTorch training.
-- `run_experiments.py`: split logic, model selection, experiments, metrics, CSV exports.
-- `plots.py`: reproducible figures.
-- `tests/test_pipeline.py`: archive safety, metrics, temporal split and scaler tests.
+## Output files
+
+Every run writes these files to the output folder:
+
+| File | Contents |
+|---|---|
+| `summary.txt` | Overall results and retraining gains, in plain text |
+| `metrics.csv` | All test scores: overall, per batch and per retraining run |
+| `cv_results.csv` | Validation score of every hyperparameter candidate and fold |
+| `selected_params.csv` | Chosen hyperparameters per model and protocol |
+| `adaptation.csv` | Retraining results for each budget and repeat |
+| `predictions.csv` | Prediction for every test sample |
+| `class_distribution.csv` | Number of samples per gas in each batch |
+| `splits.csv` | Train/test assignment of every sample |
+| `training_history.csv` | DNN training loss per epoch |
+| `feature_drift.csv`, `pca.csv` | Data for the drift analysis |
+| `run_metadata.json` | Seed, sample counts and library versions |
+| `models/` | Saved final chronological models |
+| `figures/` | All plots used in the report (PNG) |
+
+---
+
+## Project structure
+
+```
+ML-Final-Project/
+├── run_experiments.py   # main script: splits, tuning, training, evaluation, CSV export
+├── data.py              # dataset download, extraction and validation
+├── models.py            # SVM, Random Forest and PyTorch DNN; hyperparameter grids
+├── plots.py             # generates all figures
+├── tests/
+│   └── test_pipeline.py # unit tests (archive handling, metrics, splits, scaling)
+├── outputs/             # results and figures from our full run
+├── CS6140_Sensor_Drift_Final_Report.pdf
+├── requirements.txt
+└── README.md
+```
+
+---
+
+## Reproducibility
+
+Our reported results come from one full run with seed 42. Its configuration:
+
+| Setting | Value |
+|---|---|
+| Python | 3.12.13 |
+| scikit-learn | 1.10.0 |
+| PyTorch | 2.15.0 |
+| NumPy | 2.5.5 |
+| pandas | 2.3.3 |
+| Hardware | CPU, macOS on Apple Silicon |
+
+The exact settings are recorded in [`outputs/run_metadata.json`](outputs/run_metadata.json). Other library versions or hardware may change the last decimal places of the results, especially for the neural network.
+
+---
 
 ## References
 
-1. A. Vergara, Gas Sensor Array Drift Dataset, UCI Machine Learning Repository, 2012. https://doi.org/10.24432/C5RP6W
-2. A. Vergara et al., Chemical gas sensor drift compensation using classifier ensembles, Sensors and Actuators B: Chemical, 166–167, 320–329, 2012. https://doi.org/10.1016/j.snb.2012.01.074
-
-## Verification status
-
-All five unit tests pass. The full-mode experiment (seed 42, three recalibration repeats) was run on CPU on the real UCI dataset (ID 224); its results are in `outputs/` and are written up in `REPORT.md`. No synthetic results are shipped as research output.
+1. A. Vergara, *Gas Sensor Array Drift Dataset*, UCI Machine Learning Repository, 2012. https://doi.org/10.24432/C5RP6W
+2. A. Vergara, S. Vembu, T. Ayhan, M. A. Ryan, M. L. Homer, and R. Huerta, "Chemical gas sensor drift compensation using classifier ensembles," *Sensors and Actuators B: Chemical*, 166–167, 320–329, 2012. https://doi.org/10.1016/j.snb.2012.01.074
