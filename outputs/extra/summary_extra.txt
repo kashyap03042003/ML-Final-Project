@@ -1,0 +1,34 @@
+Bootstrap (2000 resamples)
+     protocol          comparison  accuracy  acc_lo  acc_hi  macro_f1   f1_lo  f1_hi
+chronological                 SVM    0.7218  0.7085  0.7349    0.7295  0.7168 0.7415
+chronological       Random Forest    0.6201  0.6063  0.6341    0.6135  0.5998 0.6270
+chronological                 DNN    0.7195  0.7060  0.7330    0.7218  0.7088 0.7343
+chronological           SVM - DNN    0.0023 -0.0092  0.0140    0.0077 -0.0037 0.0189
+chronological SVM - Random Forest    0.1017  0.0857  0.1173    0.1160  0.1014 0.1305
+chronological DNN - Random Forest    0.0995  0.0846  0.1148    0.1083  0.0944 0.1230
+       random                 SVM    0.9938  0.9914  0.9962    0.9938  0.9913 0.9961
+       random       Random Forest    0.9954  0.9933  0.9974    0.9954  0.9931 0.9973
+       random                 DNN    0.9938  0.9914  0.9959    0.9933  0.9907 0.9957
+
+Seed variability
+                                    acc_mean  acc_sd  f1_mean   f1_sd  f1_min  f1_max  n
+model         features                                                                  
+DNN           original                0.7093  0.0148   0.7119  0.0124  0.6973  0.7275  5
+              per-batch normalized    0.6734  0.0109   0.6389  0.0162  0.6218  0.6633  5
+Random Forest original                0.6279  0.0075   0.6227  0.0082  0.6135  0.6312  5
+              per-batch normalized    0.5651  0.0103   0.5333  0.0091  0.5261  0.5465  5
+
+Per-batch normalization
+        model      scope  acc_mean  f1_mean  f1_sd  n
+          DNN all_future    0.6734   0.6389 0.0162  5
+          DNN   batch_10    0.6717   0.6423 0.0171  5
+          DNN    batch_8    0.6197   0.6630 0.0213  5
+          DNN    batch_9    0.7200   0.6800 0.0040  5
+Random Forest all_future    0.5651   0.5333 0.0091  5
+Random Forest   batch_10    0.5573   0.5259 0.0101  5
+Random Forest    batch_8    0.5129   0.4460 0.0527  5
+Random Forest    batch_9    0.6574   0.6236 0.0245  5
+          SVM all_future    0.6228   0.5862    NaN  1
+          SVM   batch_10    0.6308   0.5934    NaN  1
+          SVM    batch_8    0.5238   0.5241    NaN  1
+          SVM    batch_9    0.6234   0.5872    NaN  1
